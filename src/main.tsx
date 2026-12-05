@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router";
 
 import './index.css'
 import Home from './pages/Home.tsx'
+import Agent1Page from "./pages/Agent1Page";
 import Agent2Page from "./pages/Agent2Page";
 
 createRoot(document.getElementById('root')!).render(
@@ -11,6 +12,7 @@ createRoot(document.getElementById('root')!).render(
    <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/agent1" element={<Agent1Page />} />
         <Route path="/agent2/:threadId" element={<Agent2Page />} />
       </Routes>
     </BrowserRouter>
