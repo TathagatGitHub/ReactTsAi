@@ -9,7 +9,8 @@ function Agent2Page() {
   const { threadId } = useParams();
   const [data, setData] = useState<State | null>(null);
   const [error, setError] = useState("");
-
+const [isPaused, setIsPaused] = useState(false);
+const [finalMessage, setFinalMessage] = useState("");
   // Load the saved graph state once when the page opens
   useEffect(() => {
     if (!threadId) return;
@@ -24,11 +25,31 @@ function Agent2Page() {
         return;
       }
       setData(snapshot.values as State);
+      setIsPaused(snapshot.next.includes("approval2"));
     };
 
     load();
   }, [threadId]);
 
+
+  const handleDecision = async (decision: "approved" | "rejected") => {
+  const config = { configurable: { thread_id: threadId } };
+
+  // 1. Write the human's decision
+  await orchestrator.updateState(config, { humanDecision: decision });
+
+  // 2. Resume the graph → approval2Node → END
+  const finalState = await orchestrator.invoke(null, config);
+  console.log("Final state after Approval 2:", finalState);
+
+  // 3. Show the outcome and hide the buttons
+  setIsPaused(false);
+  setFinalMessage(
+    decision === "approved"
+      ? `✅ Approved. Next step: ${finalState.currentStep} (Agent 3 – coming later)`
+      : `❌ Rejected. Flow stopped (step: ${finalState.currentStep})`
+  );
+};
   if (error) return <p style={{ padding: "40px", color: "crimson" }}>{error}</p>;
   if (!data) return <p style={{ padding: "40px" }}>Loading…</p>;
 
@@ -56,6 +77,14 @@ function Agent2Page() {
       </pre>
 
       <p style={{ fontSize: "12px", color: "#888" }}>Thread: {threadId}</p>
+      {isPaused && (
+  <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
+    <button onClick={() => handleDecision("approved")}>✅ Approve context</button>
+    <button onClick={() => handleDecision("rejected")}>❌ Reject context</button>
+  </div>
+)}
+
+{finalMessage && <p style={{ marginTop: "20px" }}><strong>{finalMessage}</strong></p>}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Annotation } from "@langchain/langgraph";
-
+import type { Brief } from "./schemas/brief";
 export const GraphState = Annotation.Root({
   // Original user request
   userPrompt: Annotation<string>,
@@ -12,6 +12,9 @@ export const GraphState = Annotation.Root({
   agent1Result: Annotation<string>,
   agent2Result: Annotation<string>,
   agent3Result: Annotation<string>,
+    // From Agent 1 (campaign brief)
+  briefText: Annotation<string>,   // raw text extracted from the PDF
+  brief: Annotation<Brief>,        // structured brief extracted by the LLM
 
     // From Agent 1 (job description)
   jdTitle: Annotation<string>,
