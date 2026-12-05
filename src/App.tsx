@@ -1,5 +1,4 @@
 import { useState } from "react";
-import OpenAI from "openai"; 
 import { agent } from "./agent";
 import "./App.css";
 
@@ -8,12 +7,6 @@ type Message = {
   role: "user" | "assistant";
   content: string;
 };
-
-const client = new OpenAI({
-  apiKey: import.meta.env.VITE_GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-  dangerouslyAllowBrowser: true, // Only for learning. Never do this in production.
-})
 
 function App() {
   const [messages, setMessages] = useState<Message[]>([]);
