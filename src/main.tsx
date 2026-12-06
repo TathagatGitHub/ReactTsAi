@@ -12,7 +12,7 @@ createRoot(document.getElementById('root')!).render(
    <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/agent1" element={<Agent1Page />} />
+       <Route path="/agent1/:threadId" element={<Agent1Page />} />
         <Route path="/agent2/:threadId" element={<Agent2Page />} />
       </Routes>
     </BrowserRouter>

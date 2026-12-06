@@ -1,12 +1,16 @@
 import { GraphState } from "../graphState";
 //import { parseFileTool } from "../tools/parseFileTool";
 import { extractBrief } from "../tools/briefExtractTool";
+import { pdfToText } from "../tools/pdfToText";
 
 // Agent 1 – Brief specialist: brief text → structured brief (LLM)
+// Agent 1 – Brief specialist: PDF → text (code) → structured brief (LLM)
 export const agent1Node = async (state: typeof GraphState.State) => {
-  const brief = await extractBrief(state.briefText ?? "");
+  const briefText = await pdfToText(state.briefFileBase64);
+  const brief = await extractBrief(briefText);
 
   return {
+    briefText,
     brief,
     agent1Result:
       `${brief.client} | ${brief.campaignName} | ${brief.objective} | ` +

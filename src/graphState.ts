@@ -13,6 +13,7 @@ export const GraphState = Annotation.Root({
   agent2Result: Annotation<string>,
   agent3Result: Annotation<string>,
     // From Agent 1 (campaign brief)
+  briefFileBase64: Annotation<string>,   // uploaded PDF as base64 text
   briefText: Annotation<string>,   // raw text extracted from the PDF
   brief: Annotation<Brief>,        // structured brief extracted by the LLM
 

@@ -56,5 +56,7 @@ const checkpointer = new MemorySaver();
 
 export const orchestrator = graph.compile({
   checkpointer,
-  interruptBefore: ["approval1", "approval2"],
+  //interruptBefore: ["approval1", "approval2"],
+  // agent1: wait for the PDF upload; approval1/2: wait for the human decision
+  interruptBefore: ["agent1", "approval1", "approval2"],
 });
