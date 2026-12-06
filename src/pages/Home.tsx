@@ -24,7 +24,13 @@ function Home() {
        const finalState = await orchestrator.invoke(
       {
         userPrompt: prompt,
-        fileContent: "Invoice #1001 from Acme Corp\nAmount: $500\nDue: Dec 1",
+        //fileContent: "Invoice #1001 from Acme Corp\nAmount: $500\nDue: Dec 1",
+        briefText:
+        "Client: Summit Trail Outfitters. Campaign: Spring Trail Launch 2027. " +
+        "Objective: Awareness. Budget $250K. Flight Feb 1, 2027 to Mar 31, 2027. " +
+        "Channels: Meta, DV360, YouTube. Audience: adults 25-44 who hike. " +
+        "Markets: California, Oregon, Washington, Colorado. KPIs: CPM, VCR, CTR.",
+
       },
   { configurable: { thread_id: newThreadId } }
 );
