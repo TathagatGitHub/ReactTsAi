@@ -2,11 +2,47 @@ import { GraphState } from "../graphState";
 import { searchResume } from "../tools/resumeSearch";
 import { computeCoverage, THRESHOLD } from "../tools/skillCoverage";
 import { checkMissingSkills } from "../tools/llmSkillCheck";
+import type { Brief } from "../schemas/brief";
+import { ChatOpenAI } from "@langchain/openai";
+import { createReactAgent } from "@langchain/langgraph/prebuilt";
+import { createMcpClient, getDiaryTool, wrapDiaryToolForClient } from "../tools/diaryMcpTool";
 
 // Temporary defaults until Agent 1 extracts these from the JD PDF
 const DEFAULT_TITLE = "Director Software Engineering";
 const DEFAULT_SKILLS = ["Azure", "React", "TypeScript", "LangGraph", ".NET", "C#", "Kubernetes"];
 
+// LLM for Agent 2's ReAct agent (Groq; switch baseURL + key to APIM later – D10)
+const agent2Model = new ChatOpenAI({
+  model: "openai/gpt-oss-20b",
+  apiKey: import.meta.env.VITE_GROQ_API_KEY,
+  configuration: { baseURL: "https://api.groq.com/openai/v1" },
+  temperature: 0,
+  maxTokens: 800,
+});
+
+// System prompt (fixed instructions for the ReAct agent)
+const AGENT2_SYSTEM_PROMPT =
+  "You are the SM60 knowledge agent. Always call search_client_diary first to retrieve this client's diary. " +
+  "Then summarize only what the diary says that is relevant to the brief: past results on the brief's channels, " +
+  "KPIs and markets, and standing client preferences. Cite the diary title for each point. " +
+  "If the diary has nothing on an item, say so. Never invent facts.";
+
+// Turn the approved brief into the user message for Agent 2's ReAct agent
+function buildDiaryRequest(brief: Brief): string {
+  return [
+    `Client: ${brief.client}`,
+    `Campaign: ${brief.campaignName}`,
+    `Objective: ${brief.objective}`,
+    `Channels: ${brief.channels.join(", ")}`,
+    `KPIs: ${brief.kpis.join(", ")}`,
+    `Markets: ${brief.geo.join(", ")}`,
+    `Audience: ${brief.targetAudience}`,
+    "",
+    "Find this client's past campaign history relevant to this brief: what worked on these channels, " +
+      "results on these KPIs, experience in these markets, and any standing client preferences.",
+  ].join("\n");
+}
+/*
 // Agent 2 – RAG specialist: retrieve resume context + measure quality
 export const agent2Node = async (state: typeof GraphState.State) => {
   const title = state.jdTitle || DEFAULT_TITLE;
@@ -88,4 +124,57 @@ return {
       (evidenceNotes.length ? ` | ${evidenceNotes.join(" ; ")}` : ""),
     currentStep: "agent2",
   };
+};
+
+*/
+export const agent2Node = async (state: typeof GraphState.State) => {
+  const brief = state.brief;
+  const mcp = createMcpClient();
+
+  try {
+    // 1. Load the MCP tool and wrap it so CODE fixes the client (D8 / D14)
+    const diaryTool = await getDiaryTool(mcp);
+    const clientDiaryTool = wrapDiaryToolForClient(diaryTool, brief.client);
+
+    // 2. ReAct agent (D6): the LLM decides when to call the tool and writes the query
+    const agent = createReactAgent({
+      llm: agent2Model,
+      tools: [clientDiaryTool],
+      prompt: AGENT2_SYSTEM_PROMPT,
+    });
+
+    // 3. Run it with the user message built from the brief
+    const result = await agent.invoke({
+      messages: [{ role: "user", content: buildDiaryRequest(brief) }],
+    });
+
+    // 4. Agent 2's answer = the last message
+    const last = result.messages[result.messages.length - 1];
+    const answer = typeof last.content === "string" ? last.content : JSON.stringify(last.content);
+
+    // 5. Retrieved diary docs = output of the tool call(s)
+    type Hit = { title: string; score: number; content: string };
+    const hits: Hit[] = [];
+    for (const m of result.messages) {
+      if (m.getType() !== "tool") continue;
+      try {
+        let parsed = JSON.parse(String(m.content));
+        if (Array.isArray(parsed) && parsed[0]?.text) parsed = JSON.parse(parsed[0].text);
+        hits.push(...(parsed.hits ?? []));
+      } catch {
+        // tool output was not JSON – ignore
+      }
+    }
+
+    return {
+      ragSource: hits.map((h) => h.title).join(", ") || "no diary found",
+      ragContext: hits.map((h) => h.content).join("\n\n---\n\n"),
+      ragScore: hits[0]?.score ?? 0,
+      agent2Result: answer,
+      currentStep: "agent2",
+    };
+  } finally {
+    // Always close the MCP connection, even if something failed
+    await mcp.close();
+  }
 };

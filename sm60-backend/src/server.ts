@@ -1,0 +1,107 @@
+import "dotenv/config"; // MUST be first: loads sm60-backend/.env into process.env
+import express from "express";
+import cors from "cors";
+import { orchestrator } from "./orchestrator";
+
+const app = express();
+const PORT = Number(process.env.PORT ?? 3001);
+
+// Allow the React app to call this server
+app.use(cors({ origin: "http://localhost:5173" }));
+
+// Read JSON request bodies (the brief PDF arrives as base64 text, so allow up to 10 MB)
+app.use(express.json({ limit: "10mb" }));
+
+// Health check: proves the server is up
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+
+// --- Run endpoints ---
+
+// Start a new campaign-planning run → pauses before Agent 1 (waiting for the brief)
+app.post("/runs", async (_req, res) => {
+  try {
+    const threadId = crypto.randomUUID();
+    const config = { configurable: { thread_id: threadId } };
+
+    await orchestrator.invoke({ userPrompt: "Campaign planning" }, config);
+    const snapshot = await orchestrator.getState(config);
+
+    res.json({ threadId, next: snapshot.next });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+// Upload the brief PDF (base64) → Agent 1 runs → pauses at Approval 1
+app.post("/runs/:id/brief", async (req, res) => {
+  try {
+    const config = { configurable: { thread_id: req.params.id } };
+    const { fileBase64 } = req.body as { fileBase64?: string };
+
+    if (!fileBase64) {
+      res.status(400).json({ error: "fileBase64 is required" });
+      return;
+    }
+
+    // Give the file to the orchestrator, then resume → agent1Node runs
+    await orchestrator.updateState(config, { briefFileBase64: fileBase64 });
+    await orchestrator.invoke(null, config);
+
+    const snapshot = await orchestrator.getState(config);
+    res.json({ next: snapshot.next, brief: snapshot.values.brief });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+// Read a run's current state (used by the Agent 1 and Agent 2 pages)
+app.get("/runs/:id", async (req, res) => {
+  try {
+    const config = { configurable: { thread_id: req.params.id } };
+    const snapshot = await orchestrator.getState(config);
+
+    if (!snapshot.values || Object.keys(snapshot.values).length === 0) {
+      res.status(404).json({ error: "Run not found (the server may have restarted)" });
+      return;
+    }
+
+    // Send everything except the large PDF base64
+    const { briefFileBase64, ...values } = snapshot.values;
+    res.json({ next: snapshot.next, values });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+// Human decision at an approval step → resume the orchestrator
+app.post("/runs/:id/decision", async (req, res) => {
+  try {
+    const config = { configurable: { thread_id: req.params.id } };
+    const { decision } = req.body as { decision?: string };
+
+    if (decision !== "approved" && decision !== "rejected") {
+      res.status(400).json({ error: 'decision must be "approved" or "rejected"' });
+      return;
+    }
+
+    await orchestrator.updateState(config, { humanDecision: decision });
+    await orchestrator.invoke(null, config);
+
+    const snapshot = await orchestrator.getState(config);
+    const { briefFileBase64, ...values } = snapshot.values;
+    res.json({ next: snapshot.next, values });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`SM60 backend listening on http://localhost:${PORT}`);
+});
