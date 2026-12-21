@@ -1,90 +1,88 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { orchestrator } from "../orchestrator";
-import { GraphState } from "../graphState";
-
-type State = typeof GraphState.State;
+import { getRun, sendDecision, type RunValues } from "../api";
 
 function Agent2Page() {
   const { threadId } = useParams();
-  const [data, setData] = useState<State | null>(null);
-  const [error, setError] = useState("");
-const [isPaused, setIsPaused] = useState(false);
-const [finalMessage, setFinalMessage] = useState("");
-  // Load the saved graph state once when the page opens
+  const [data, setData] = useState<RunValues | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  // Ask the backend for the run's state
   useEffect(() => {
     if (!threadId) return;
-
     const load = async () => {
-      const snapshot = await orchestrator.getState({
-        configurable: { thread_id: threadId },
-      });
-
-      if (!snapshot.values || Object.keys(snapshot.values).length === 0) {
-        setError("No run found for this thread. (A browser refresh clears paused runs.)");
-        return;
+      try {
+        const run = await getRun(threadId);
+        setData(run.values);
+        setIsPaused(run.next.includes("approval2"));
+      } catch (err) {
+        setMessage(String(err));
       }
-      setData(snapshot.values as State);
-      setIsPaused(snapshot.next.includes("approval2"));
     };
-
     load();
   }, [threadId]);
 
-
+  // Approval 2 → backend resumes → approval2Node → END
   const handleDecision = async (decision: "approved" | "rejected") => {
-  const config = { configurable: { thread_id: threadId } };
+    if (!threadId) return;
+    setIsLoading(true);
+    try {
+      const run = await sendDecision(threadId, decision);
+      setIsPaused(false);
+      setMessage(
+        decision === "approved"
+          ? `✅ Approved. Next step: ${run.values.currentStep} (Agent 3 – coming later)`
+          : `❌ Rejected. Flow stopped (step: ${run.values.currentStep})`
+      );
+    } catch (err) {
+      console.error(err);
+      setMessage("Error: " + String(err));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  // 1. Write the human's decision
-  await orchestrator.updateState(config, { humanDecision: decision });
-
-  // 2. Resume the graph → approval2Node → END
-  const finalState = await orchestrator.invoke(null, config);
-  console.log("Final state after Approval 2:", finalState);
-
-  // 3. Show the outcome and hide the buttons
-  setIsPaused(false);
-  setFinalMessage(
-    decision === "approved"
-      ? `✅ Approved. Next step: ${finalState.currentStep} (Agent 3 – coming later)`
-      : `❌ Rejected. Flow stopped (step: ${finalState.currentStep})`
-  );
-};
-  if (error) return <p style={{ padding: "40px", color: "crimson" }}>{error}</p>;
+  if (message && !data) return <p style={{ padding: "40px", color: "crimson" }}>{message}</p>;
   if (!data) return <p style={{ padding: "40px" }}>Loading…</p>;
 
+  const percent = data.coveragePercent ?? 0;
+
   return (
-    <div style={{ padding: "40px", maxWidth: "700px", margin: "0 auto" }}>
-      <h1>Agent 2 – Resume RAG Check</h1>
+    <div style={{ padding: "40px", maxWidth: "800px", margin: "0 auto" }}>
+      <h1>Agent 2 – Client Diary Check</h1>
 
       <table cellPadding={6}>
         <tbody>
-          <tr><td><strong>JD title</strong></td><td>{data.jdTitle}</td></tr>
-          <tr><td><strong>Resume found</strong></td><td>{data.ragSource}</td></tr>
+          <tr><td><strong>Client</strong></td><td>{data.brief?.client}</td></tr>
+          <tr><td><strong>Diary found</strong></td><td>{data.ragSource}</td></tr>
           <tr><td><strong>BM25 score</strong></td><td>{data.ragScore?.toFixed(2)}</td></tr>
-          <tr><td><strong>Coverage</strong></td><td>{data.coveragePercent}% {data.coveragePercent >= 70 ? "✅ Good" : "❌ Weak"}</td></tr>
-          <tr><td><strong>Matched</strong></td><td>{data.matchedSkills?.join(", ")}</td></tr>
-          <tr><td><strong>Missing</strong></td><td>{data.missingSkills?.join(", ") || "none"}</td></tr>
+          <tr><td><strong>Brief coverage</strong></td><td>{percent}% {percent >= 70 ? "✅ Good" : "❌ Weak"}</td></tr>
+          <tr><td><strong>Covered items</strong></td><td>{data.matchedSkills?.join(", ")}</td></tr>
+          <tr><td><strong>Not covered</strong></td><td>{data.missingSkills?.join(", ") || "none"}</td></tr>
         </tbody>
       </table>
 
-      <h3>Summary</h3>
-      <p>{data.agent2Result}</p>
+      <h3>Agent 2's summary (from the diary)</h3>
+      <pre style={{ whiteSpace: "pre-wrap", background: "#f5f5f5", padding: "12px" }}>
+        {data.agent2Result}
+      </pre>
 
-      <h3>Context preview (first 500 characters)</h3>
+      <h3>Retrieved diary text (first 500 characters)</h3>
       <pre style={{ whiteSpace: "pre-wrap", background: "#f5f5f5", padding: "12px" }}>
         {data.ragContext?.slice(0, 500)}
       </pre>
 
-      <p style={{ fontSize: "12px", color: "#888" }}>Thread: {threadId}</p>
       {isPaused && (
-  <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
-    <button onClick={() => handleDecision("approved")}>✅ Approve context</button>
-    <button onClick={() => handleDecision("rejected")}>❌ Reject context</button>
-  </div>
-)}
+        <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
+          <button onClick={() => handleDecision("approved")} disabled={isLoading}>✅ Approve context</button>
+          <button onClick={() => handleDecision("rejected")} disabled={isLoading}>❌ Reject context</button>
+        </div>
+      )}
 
-{finalMessage && <p style={{ marginTop: "20px" }}><strong>{finalMessage}</strong></p>}
+      {message && <p style={{ marginTop: "20px" }}><strong>{message}</strong></p>}
+      <p style={{ fontSize: "12px", color: "#888" }}>Thread: {threadId}</p>
     </div>
   );
 }

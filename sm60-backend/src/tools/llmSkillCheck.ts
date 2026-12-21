@@ -30,13 +30,15 @@ const judge = model.withStructuredOutput(JudgeSchema);
 const MAX_CONTEXT_CHARS = 8000;
 
 export async function checkMissingSkills(missing: string[], context: string) {
-  const prompt = `You check whether a resume covers job skills, including synonyms and related tools
-(for example "AKS" covers "Kubernetes"). Only mark a skill covered if the resume text clearly supports it.
-Do not guess. Evidence must be copied exactly from the resume text.
+   const prompt = `You check whether a client's campaign diary covers items from a new campaign brief
+(channels, KPIs, markets), including synonyms and related terms (for example "Denver" covers "Colorado",
+"Facebook and Instagram" covers "Meta", "video completion rate" covers "VCR").
+Only mark an item covered if the diary text clearly supports it. Do not guess.
+Evidence must be copied exactly from the diary text.
 
-Skills to check: ${missing.join(", ")}
+Items to check: ${missing.join(", ")}
 
-Resume text:
+Diary text:
 """
 ${context.slice(0, MAX_CONTEXT_CHARS)}
 """`;

@@ -1,0 +1,14 @@
+Test terminal (4), in the folder with Sample_Campaign_Brief_SummitTrail.pdf, one line at a time:
+
+bash
+ID=$(curl -s -X POST http://localhost:3001/runs | sed -E 's/.*"threadId":"([^"]+)".*/\1/')
+bash
+B64=$(base64 -i Sample_Campaign_Brief_SummitTrail.pdf | tr -d '\n')
+bash
+curl -s -X POST http://localhost:3001/runs/$ID/brief -H "Content-Type: application/json" -d "{\"fileBase64\":\"$B64\"}" > /dev/null
+bash
+curl -s -X POST http://localhost:3001/runs/$ID/decision -H "Content-Type: application/json" -d '{"decision":"approved"}'
+
+Expected: "next":["approval2"], ragSource = SummitTrailOutfitters_Diary.pdf, an Agent 2 summary, and a search_client_diary line in terminal 2. That's the same result as on the Air.
+
+If the sample PDF isn't on the Pro, it's in the project's files, or you can AirDrop it from the Air. Paste the result.

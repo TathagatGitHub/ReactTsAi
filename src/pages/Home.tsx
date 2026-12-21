@@ -1,26 +1,21 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { orchestrator } from "../orchestrator";
+import { startRun } from "../api";
 
 function Home() {
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
 
-  // Home calls the orchestrator; it pauses before Agent 1 to wait for the brief
+  // Home asks the BACKEND to start a run → it pauses before Agent 1
   const handleCampaignPlanning = async () => {
     try {
-      const threadId = crypto.randomUUID();
-      const config = { configurable: { thread_id: threadId } };
-
-      await orchestrator.invoke({ userPrompt: "Campaign planning" }, config);
-      const snapshot = await orchestrator.getState(config);
-
-      if (snapshot.next.includes("agent1")) {
+      const { threadId, next } = await startRun();
+      if (next.includes("agent1")) {
         navigate(`/agent1/${threadId}`);
       }
     } catch (err) {
       console.error(err);
-      setMessage("Orchestrator failed: " + String(err));
+      setMessage("Could not start a run: " + String(err));
     }
   };
 

@@ -47,6 +47,16 @@ app.post("/runs/:id/brief", async (req, res) => {
       return;
     }
 
+        // Guard: the run must exist and be waiting for a brief (paused before agent1)
+    const before = await orchestrator.getState(config);
+    if (!before.values || Object.keys(before.values).length === 0) {
+      res.status(404).json({ error: "Run not found (the server may have restarted)" });
+      return;
+    }
+    if (!before.next.includes("agent1")) {
+      res.status(409).json({ error: "This run is not waiting for a brief", next: before.next });
+      return;
+    }
     // Give the file to the orchestrator, then resume → agent1Node runs
     await orchestrator.updateState(config, { briefFileBase64: fileBase64 });
     await orchestrator.invoke(null, config);
@@ -90,6 +100,18 @@ app.post("/runs/:id/decision", async (req, res) => {
       return;
     }
 
+        // Guard: the run must exist and be paused at an approval step
+    const before = await orchestrator.getState(config);
+    if (!before.values || Object.keys(before.values).length === 0) {
+      res.status(404).json({ error: "Run not found (the server may have restarted)" });
+      return;
+    }
+    const atApproval = before.next.includes("approval1") || before.next.includes("approval2");
+    if (!atApproval) {
+      res.status(409).json({ error: "This run is not waiting for a decision", next: before.next });
+      return;
+    }
+    
     await orchestrator.updateState(config, { humanDecision: decision });
     await orchestrator.invoke(null, config);
 

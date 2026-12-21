@@ -18,7 +18,7 @@ const agent2Model = new ChatOpenAI({
   apiKey: process.env.GROQ_API_KEY,
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
-  maxTokens: 800,
+  maxTokens: 1500,
 });
 
 // System prompt (fixed instructions for the ReAct agent)
@@ -166,11 +166,60 @@ export const agent2Node = async (state: typeof GraphState.State) => {
         // tool output was not JSON – ignore
       }
     }
+/*
+    return {
+      
+      ragSource: hits.map((h) => h.title).join(", ") || "no diary found",
+      ragContext: hits.map((h) => h.content).join("\n\n---\n\n"),
+      ragScore: hits[0]?.score ?? 0,
+      agent2Result: answer,
+      currentStep: "agent2",
+      
+    };
+    */
+       // 6. Coverage check (D9): which brief items does the retrieved diary cover?
+    const diaryText = hits.map((h) => h.content).join("\n\n");
+    const items = [...brief.channels, ...brief.kpis, ...brief.geo];
+
+    // 6a. Code: exact matches
+    const coverage = computeCoverage(items, diaryText);
+    const matched = [...coverage.matched];
+    let missing = [...coverage.missing];
+    const evidenceNotes: string[] = [];
+
+    // 6b. LLM judge: only for items code could not find
+    if (missing.length > 0 && diaryText) {
+      try {
+        const judged = await checkMissingSkills(missing, diaryText);
+        const lowerText = diaryText.toLowerCase();
+        for (const r of judged) {
+          // 6c. Code verifies the judge's evidence really exists in the diary
+          const evidenceIsReal =
+            r.covered && r.evidence.trim() !== "" && lowerText.includes(r.evidence.toLowerCase());
+          if (evidenceIsReal) {
+            matched.push(r.skill);
+            missing = missing.filter((s) => s !== r.skill);
+            evidenceNotes.push(`${r.skill} ≈ "${r.evidence}" (LLM, verified)`);
+          } else if (r.covered) {
+            evidenceNotes.push(`${r.skill}: LLM claimed covered but evidence not found – rejected`);
+          }
+        }
+      } catch (error) {
+        console.error("Coverage judge failed, using code result only:", error);
+        evidenceNotes.push("LLM check skipped (error)");
+      }
+    }
+
+    const percent = items.length ? Math.round((matched.length / items.length) * 100) : 0;
+    console.log(`Coverage ${percent}% | missing: ${missing.join(", ") || "none"} | ${evidenceNotes.join(" ; ")}`);
 
     return {
       ragSource: hits.map((h) => h.title).join(", ") || "no diary found",
       ragContext: hits.map((h) => h.content).join("\n\n---\n\n"),
       ragScore: hits[0]?.score ?? 0,
+      matchedSkills: matched,
+      missingSkills: missing,
+      coveragePercent: percent,
       agent2Result: answer,
       currentStep: "agent2",
     };

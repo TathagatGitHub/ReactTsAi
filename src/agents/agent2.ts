@@ -1,15 +1,15 @@
 import { GraphState } from "../graphState";
-import { searchResume } from "../tools/resumeSearch";
-import { computeCoverage, THRESHOLD } from "../tools/skillCoverage";
-import { checkMissingSkills } from "../tools/llmSkillCheck";
+//import { searchResume } from "../tools/resumeSearch";
+//import { computeCoverage, THRESHOLD } from "../tools/skillCoverage";
+//import { checkMissingSkills } from "../tools/llmSkillCheck";
 import type { Brief } from "../schemas/brief";
 import { ChatOpenAI } from "@langchain/openai";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import { createMcpClient, getDiaryTool, wrapDiaryToolForClient } from "../tools/diaryMcpTool";
 
 // Temporary defaults until Agent 1 extracts these from the JD PDF
-const DEFAULT_TITLE = "Director Software Engineering";
-const DEFAULT_SKILLS = ["Azure", "React", "TypeScript", "LangGraph", ".NET", "C#", "Kubernetes"];
+//const DEFAULT_TITLE = "Director Software Engineering";
+//const DEFAULT_SKILLS = ["Azure", "React", "TypeScript", "LangGraph", ".NET", "C#", "Kubernetes"];
 
 // LLM for Agent 2's ReAct agent (Groq; switch baseURL + key to APIM later – D10)
 const agent2Model = new ChatOpenAI({
