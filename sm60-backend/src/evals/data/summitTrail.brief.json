@@ -1,0 +1,25 @@
+{
+  "client": "Summit Trail Outfitters",
+  "campaignName": "Spring Trail Launch 2027",
+  "objective": "Awareness",
+  "budget": 250000,
+  "flightStart": "2027-02-01",
+  "flightEnd": "2027-03-31",
+  "channels": [
+    "Meta",
+    "DV360",
+    "YouTube"
+  ],
+  "targetAudience": "Adults 25-44 who hike, camp or trail-run at least monthly; interest in outdoor gear, national parks and fitness. Light skew toward households with income above $75K.",
+  "geo": [
+    "California",
+    "Oregon",
+    "Washington",
+    "Colorado"
+  ],
+  "kpis": [
+    "CPM",
+    "VCR",
+    "CTR"
+  ]
+}

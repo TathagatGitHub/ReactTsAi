@@ -1,0 +1,17 @@
+import "dotenv/config";                         // must load .env before agent2 (its model reads GROQ_API_KEY at import)
+import { agent2Node } from "../agents/agent2";
+import type { GraphState } from "../graphState";
+import type { Brief } from "../schemas/brief";
+
+// Target for LangSmith evaluate(): one dataset example in → what we want to grade out
+export async function agent2Target(inputs: { brief: Brief }) {
+  // A node is just a function: give it the only state field it reads (brief)
+  const result = await agent2Node({ brief: inputs.brief } as typeof GraphState.State);
+
+  return {
+    answer: result.agent2Result,        // Agent 2's summary  → what groundedness grades
+    context: result.ragContext,         // diary text it retrieved → the evidence to grade against
+    source: result.ragSource,           // diary title(s), for reading results
+    coveragePercent: result.coveragePercent,
+  };
+}
