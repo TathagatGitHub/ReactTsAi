@@ -5,7 +5,8 @@ import { checkMissingSkills } from "../tools/llmSkillCheck";
 import type { Brief } from "../schemas/brief";
 import { ChatOpenAI } from "@langchain/openai";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
-import { createMcpClient, getDiaryTool, wrapDiaryToolForClient } from "../tools/diaryMcpTool";
+//import { createMcpClient, getDiaryTool, wrapDiaryToolForClient } from "../tools/diaryMcpTool";
+import { createMcpClient, getDiaryTool } from "../tools/diaryMcpTool";
 
 // Temporary defaults until Agent 1 extracts these from the JD PDF
 const DEFAULT_TITLE = "Director Software Engineering";
@@ -129,18 +130,19 @@ return {
 
 */
 export const agent2Node = async (state: typeof GraphState.State) => {
-  const brief = state.brief;
-  const mcp = createMcpClient();
+    const brief = state.brief;
+  const mcp = createMcpClient(brief.client);   // D15 Option B: client sent as x-sm60-client header
 
   try {
-    // 1. Load the MCP tool and wrap it so CODE fixes the client (D8 / D14)
+    // 1. Load the MCP tool as-is: the server takes the client from the header, not from the LLM
     const diaryTool = await getDiaryTool(mcp);
-    const clientDiaryTool = wrapDiaryToolForClient(diaryTool, brief.client);
+  //  const clientDiaryTool = wrapDiaryToolForClient(diaryTool, brief.client);
 
     // 2. ReAct agent (D6): the LLM decides when to call the tool and writes the query
     const agent = createReactAgent({
       llm: agent2Model,
-      tools: [clientDiaryTool],
+      //tools: [clientDiaryTool],
+      tools: [diaryTool],
       prompt: AGENT2_SYSTEM_PROMPT,
     });
 

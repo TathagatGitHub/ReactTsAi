@@ -1,16 +1,20 @@
 import { MCPAdapter } from "@langchain/mcp-adapters";
-import { tool, type StructuredToolInterface } from "@langchain/core/tools";
-import { z } from "zod";
+//import { tool, type StructuredToolInterface } from "@langchain/core/tools";
+//import { z } from "zod";
 
 //const MCP_URL = import.meta.env.VITE_MCP_URL;
 const MCP_URL = process.env.MCP_URL;
 
 // 1. Create the MCP adapter (Flow B – direct to our Azure Function MCP server)
-export function createMcpClient() {
+//    D15 Option B: the client travels as an HTTP header, set by code for this run
+export function createMcpClient(client: string) {
   return new MCPAdapter({
     prefixToolNameWithServerName: false, // keep the tool name exactly "search_client_diary"
     servers: {
-      knowledge: { url: MCP_URL },       // HTTP URL → Streamable HTTP
+      knowledge: {
+        url: MCP_URL,                              // HTTP URL → Streamable HTTP
+        headers: { "x-sm60-client": client },      // read by the MCP handler (B.3)
+      },
     },
   });
 }
@@ -26,6 +30,7 @@ export async function getDiaryTool(mcp: MCPAdapter) {
 }
 
 // 3. Wrapper (D14): the LLM sees only `query`; code fixes `client` for this run
+/*
 export function wrapDiaryToolForClient(diaryTool: StructuredToolInterface, client: string) {
   return tool(
     async ({ query }) => {
@@ -44,3 +49,4 @@ export function wrapDiaryToolForClient(diaryTool: StructuredToolInterface, clien
     }
   );
 }
+  */

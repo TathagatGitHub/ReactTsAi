@@ -67,13 +67,35 @@ export async function searchClientDiaryHandler(
   _toolArguments: unknown,
   context: InvocationContext
 ): Promise<string> {
+  // TEMP (B.1): see what the MCP extension passes us — looking for HTTP headers
+  //context.log("B.1 triggerMetadata:", JSON.stringify(context.triggerMetadata, null, 2));
   // 1. Read the tool inputs sent by the MCP client
-  const args = context.triggerMetadata.mcptoolargs as { client?: string; query?: string };
-  const client = args?.client?.trim();
-  const query = args?.query?.trim();
+  //const args = context.triggerMetadata.mcptoolargs as { client?: string; query?: string };
+
+  // B.3: client comes from the x-sm60-client header (Option B); argument kept as fallback until B.5
+const meta = context.triggerMetadata as {
+  transport?: { properties?: { headers?: Record<string, string> } };
+ // mcptoolargs?: { client?: string; query?: string; top?: number };
+    mcptoolargs?: { query?: string };                          // client is no longer a tool argument
+};
+const headers = meta.transport?.properties?.headers ?? {};
+const headerClient = Object.entries(headers)
+  .find(([name]) => name.toLowerCase() === "x-sm60-client")?.[1];
+
+//const client = (headerClient ?? meta.mcptoolargs?.client ?? "").trim();
+const client = (headerClient ?? "").trim();   // ← remove fallback to tool argument
+const query = (meta.mcptoolargs?.query ?? "").trim();   // ← add this
+//context.log(`client source: ${headerClient ? "header" : "argument"}`);
+
+  //const client = args?.client?.trim();
+  //const query = args?.query?.trim();
 
   // 2. Validate (never search without a client filter)
-  if (!client) return JSON.stringify({ error: "client is required" });
+ // if (!client) return JSON.stringify({ error: "client is required" });
+  //if (!query) return JSON.stringify({ error: "query is required" });
+
+  // 2. Validate (never search without a client filter)
+  if (!client) return JSON.stringify({ error: "x-sm60-client header is required" });
   if (!query) return JSON.stringify({ error: "query is required" });
 
   try {
@@ -94,9 +116,9 @@ app.mcpTool("searchClientDiary", {
   toolName: "search_client_diary",
   description:
     "Search one client's campaign diary (past campaigns, results, preferences). " +
-    "Returns the matching diary text for that client only.",
+    "Returns the matching diary text for that client only. The client is set by the caller, not by this tool's arguments.",
   toolProperties: {
-    client: arg.string().describe("Exact client name. Set by the application, not by the model."),
+   // client: arg.string().describe("Exact client name. Set by the application, not by the model."),
     query: arg.string().describe("Keywords to search for, e.g. objective, channels, KPIs, markets."),
   },
   handler: searchClientDiaryHandler,
