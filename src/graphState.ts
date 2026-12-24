@@ -32,4 +32,8 @@ export const GraphState = Annotation.Root({
   // Human-in-the-loop control
   currentStep: Annotation<string>,          // "agent1" | "agent2" | "agent3" | "finished"
   humanDecision: Annotation<string>,        // "approved" | "rejected" | ""
+  
+  groundednessScore: Annotation<number | null>,   // G.7: 0–1 share of Agent 2's claims backed by the diary; null = check failed
+  ungroundedClaims: Annotation<string[]>,         // G.7: claims the judge could not verify (shown to the planner)
+  groundednessFlag: Annotation<boolean>,          // G.7: true when score < threshold → ⚠️ on the Agent 2 page
 });

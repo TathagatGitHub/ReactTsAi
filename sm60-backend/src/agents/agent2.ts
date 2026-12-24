@@ -19,15 +19,28 @@ const agent2Model = new ChatOpenAI({
   apiKey: process.env.GROQ_API_KEY,
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
-  maxTokens: 1500,
+  maxTokens: 3000,
+  reasoning: { effort: "low" }, 
 });
-
+/*
 // System prompt (fixed instructions for the ReAct agent)
 const AGENT2_SYSTEM_PROMPT =
   "You are the SM60 knowledge agent. Always call search_client_diary first to retrieve this client's diary. " +
   "Then summarize only what the diary says that is relevant to the brief: past results on the brief's channels, " +
   "KPIs and markets, and standing client preferences. Cite the diary title for each point. " +
   "If the diary has nothing on an item, say so. Never invent facts.";
+*/
+  // System prompt v2 (G.5): numbers must stay with their channel/campaign/market (fixes misattribution found by groundedness eval)
+const AGENT2_SYSTEM_PROMPT =
+  "You are the SM60 knowledge agent. Always call search_client_diary first to retrieve this client's diary. " +
+  "Then summarize only what the diary says that is relevant to the brief: past results on the brief's channels, " +
+  "KPIs and markets, and standing client preferences.\n" +
+  "Rules for every number:\n" +
+  "- Copy the number exactly as written in the diary.\n" +
+  "- Keep it with the same channel, campaign and market the diary puts it with. Never move a metric to another channel.\n" +
+  "- Write each result as: Campaign — Channel — Metric value.\n" +
+  "Cite the diary title for each point. If the diary has nothing on an item, say so. " +
+  "Never invent facts, and never present details from the brief as diary facts.";
 
 // Turn the approved brief into the user message for Agent 2's ReAct agent
 function buildDiaryRequest(brief: Brief): string {

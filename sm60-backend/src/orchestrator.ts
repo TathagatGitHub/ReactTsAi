@@ -2,6 +2,7 @@ import { StateGraph, START, END, MemorySaver } from "@langchain/langgraph";
 import { GraphState } from "./graphState";
 import { agent1Node } from "./agents/agent1";
 import { agent2Node } from "./agents/agent2";
+import { groundednessCheckNode } from "./agents/groundednessCheck";
 // Node 1: placeholder for Agent 1 (no AI yet)
 /*
 const agent1Node = async (state: typeof GraphState.State) => {
@@ -42,6 +43,7 @@ const graph = new StateGraph(GraphState)
   .addNode("approval1", approval1Node)
   .addNode("agent2", agent2Node)
   .addNode("approval2", approval2Node)
+  .addNode("groundednessCheck", groundednessCheckNode)
   .addEdge(START, "agent1")
   .addEdge("agent1", "approval1")
   .addConditionalEdges(
@@ -49,7 +51,9 @@ const graph = new StateGraph(GraphState)
     (state) => (state.currentStep === "agent2" ? "agent2" : END),
     ["agent2", END]
   )
-  .addEdge("agent2", "approval2")
+  //.addEdge("agent2", "approval2")
+  .addEdge("agent2", "groundednessCheck")
+  .addEdge("groundednessCheck", "approval2")
   .addEdge("approval2", END);
 
 const checkpointer = new MemorySaver();

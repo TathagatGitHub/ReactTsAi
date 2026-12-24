@@ -7,7 +7,7 @@ const judgeModel = new ChatOpenAI({
   apiKey: process.env.GROQ_API_KEY,
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
-  maxTokens: 4000,
+  maxTokens: 2000,
 });
 
 // What the judge must return: every factual claim in the answer, checked against the diary

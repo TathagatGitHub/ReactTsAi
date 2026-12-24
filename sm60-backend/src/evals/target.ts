@@ -6,6 +6,8 @@ import type { Brief } from "../schemas/brief";
 // Target for LangSmith evaluate(): one dataset example in → what we want to grade out
 export async function agent2Target(inputs: { brief: Brief }) {
   // A node is just a function: give it the only state field it reads (brief)
+    // Groq free tier: 8,000 tokens/min on gpt-oss-20b. Pause so back-to-back repetitions don't hit 429
+  await new Promise((resolve) => setTimeout(resolve, 30_000)); // for Groq free rate limits limit 
   const result = await agent2Node({ brief: inputs.brief } as typeof GraphState.State);
 
   return {
