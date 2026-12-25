@@ -31,5 +31,12 @@ export const GraphState = Annotation.Root({
   
   // Human-in-the-loop control
   currentStep: Annotation<string>,          // "agent1" | "agent2" | "agent3" | "finished"
-  humanDecision: Annotation<string>,        // "approved" | "rejected" | ""
+  humanDecision: Annotation<string>,   
+    groundednessScore: Annotation<number | null>,   // G.7: 0–1; null = check failed
+  ungroundedClaims: Annotation<string[]>,         // G.7: claims the judge could not verify
+  groundednessFlag: Annotation<boolean>,          // G.7: true = below threshold → ⚠️     // "approved" | "rejected" | ""
+
+  relevanceScore: Annotation<number | null>,      // R.7: 0–1; null = not checked
+  irrelevantStatements: Annotation<string[]>,     // R.7: statements that don't help plan this campaign
+  relevanceFlag: Annotation<boolean>,             // R.7: true = below threshold → ⚠️
 });

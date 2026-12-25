@@ -3,6 +3,7 @@ import { GraphState } from "./graphState";
 import { agent1Node } from "./agents/agent1";
 import { agent2Node } from "./agents/agent2";
 import { groundednessCheckNode } from "./agents/groundednessCheck";
+import { relevanceCheckNode } from "./agents/relevanceCheck";
 // Node 1: placeholder for Agent 1 (no AI yet)
 /*
 const agent1Node = async (state: typeof GraphState.State) => {
@@ -44,6 +45,7 @@ const graph = new StateGraph(GraphState)
   .addNode("agent2", agent2Node)
   .addNode("approval2", approval2Node)
   .addNode("groundednessCheck", groundednessCheckNode)
+  .addNode("relevanceCheck", relevanceCheckNode)
   .addEdge(START, "agent1")
   .addEdge("agent1", "approval1")
   .addConditionalEdges(
@@ -53,7 +55,8 @@ const graph = new StateGraph(GraphState)
   )
   //.addEdge("agent2", "approval2")
   .addEdge("agent2", "groundednessCheck")
-  .addEdge("groundednessCheck", "approval2")
+  .addEdge("groundednessCheck", "relevanceCheck")         // R.7
+  .addEdge("relevanceCheck", "approval2")                 // R.7
   .addEdge("approval2", END);
 
 const checkpointer = new MemorySaver();

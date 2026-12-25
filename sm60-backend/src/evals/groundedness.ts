@@ -7,7 +7,7 @@ const judgeModel = new ChatOpenAI({
   apiKey: process.env.GROQ_API_KEY,
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
-  maxTokens: 2000,
+  maxTokens: 3000,
 });
 
 // What the judge must return: every factual claim in the answer, checked against the diary
@@ -26,7 +26,9 @@ const JUDGE_PROMPT = `You check whether an AI answer is grounded in a client's c
 1. Split the ANSWER into separate factual claims (numbers, results, channel or market attributions, client preferences).
 2. Skip statements that only say the diary has no information on something, and skip citations/titles.
 3. For each claim, decide if the DIARY states it. A number attributed to the wrong channel or market is NOT supported.
-4. For supported claims, copy the evidence word-for-word from the DIARY. Never paraphrase the evidence.`;
+4. For supported claims, copy the evidence word-for-word from the DIARY. Never paraphrase the evidence.
+5. Group related facts from the same campaign into one claim; return at most 15 claims.
+6. Keep each evidence quote short: the shortest exact phrase from the DIARY that proves the claim.`;
 
 // Ask the judge (LLM) for claims + verdicts
 export async function judgeClaims(answer: string, diary: string): Promise<JudgedClaim[]> {

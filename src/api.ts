@@ -15,6 +15,13 @@ export type RunValues = {
   missingSkills?: string[];
   coveragePercent?: number;
   currentStep?: string;
+  groundednessScore?: number | null;   // G.7: 0–1; null = check failed ("not checked")
+  ungroundedClaims?: string[];         // G.7: claims the judge could not verify in the diary
+  groundednessFlag?: boolean;          // G.7: true = below threshold → show ⚠️
+
+  relevanceScore?: number | null;      // R.7: 0–1; null = not checked
+  irrelevantStatements?: string[];     // R.7: statements that don't help plan this campaign
+  relevanceFlag?: boolean;             // R.7: true = below threshold → show ⚠️
 };
 
 export type RunState = {

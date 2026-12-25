@@ -64,6 +64,67 @@ function Agent2Page() {
         </tbody>
       </table>
 
+      {/* G.7: in-app groundedness check (Agent 2's answer vs the retrieved diary) */}
+{data.groundednessScore === null ? (
+  <p style={{ color: "#888" }}>Groundedness: not checked (judge unavailable)</p>
+) : data.groundednessScore !== undefined && (
+  <div
+    style={{
+      padding: "10px",
+      margin: "12px 0",
+      border: `1px solid ${data.groundednessFlag ? "#e0a000" : "#2e7d32"}`,
+      borderRadius: "6px",
+    }}
+  >
+    <strong>
+      {data.groundednessFlag ? "⚠️ " : "✅ "}
+      Groundedness: {Math.round(data.groundednessScore * 100)}%
+    </strong>
+    {data.groundednessFlag && <span> – please double-check before approving</span>}
+
+    {data.ungroundedClaims && data.ungroundedClaims.length > 0 && (
+      <>
+        <p style={{ margin: "8px 0 4px" }}>Not verified in the client diary:</p>
+        <ul style={{ margin: 0 }}>
+          {data.ungroundedClaims.map((claim) => (
+            <li key={claim}>{claim}</li>
+          ))}
+        </ul>
+      </>
+    )}
+  </div>
+)}
+        {/* R.7: in-app relevance check (Agent 2's answer vs the campaign brief) */}
+      {data.relevanceScore === null ? (
+        <p style={{ color: "#888" }}>Relevance: not checked (judge unavailable or empty answer)</p>
+      ) : data.relevanceScore !== undefined && (
+        <div
+          style={{
+            padding: "10px",
+            margin: "12px 0",
+            border: `1px solid ${data.relevanceFlag ? "#e0a000" : "#2e7d32"}`,
+            borderRadius: "6px",
+          }}
+        >
+          <strong>
+            {data.relevanceFlag ? "⚠️ " : "✅ "}
+            Relevance: {Math.round(data.relevanceScore * 100)}%
+          </strong>
+          {data.relevanceFlag && <span> – parts of this may not help this campaign</span>}
+
+          {data.irrelevantStatements && data.irrelevantStatements.length > 0 && (
+            <>
+              <p style={{ margin: "8px 0 4px" }}>Not related to this brief:</p>
+              <ul style={{ margin: 0 }}>
+                {data.irrelevantStatements.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+      
       <h3>Agent 2's summary (from the diary)</h3>
       <pre style={{ whiteSpace: "pre-wrap", background: "#f5f5f5", padding: "12px" }}>
         {data.agent2Result}
@@ -84,6 +145,7 @@ function Agent2Page() {
       {message && <p style={{ marginTop: "20px" }}><strong>{message}</strong></p>}
       <p style={{ fontSize: "12px", color: "#888" }}>Thread: {threadId}</p>
     </div>
+    
   );
 }
 
