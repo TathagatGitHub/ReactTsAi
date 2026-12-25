@@ -6,11 +6,12 @@ const model = new ChatOpenAI({
   apiKey: import.meta.env.VITE_GROQ_API_KEY,
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
-  maxTokens: 800,
+   maxTokens: 2000,                 // was 800: reasoning tokens count too
+  reasoning: { effort: "low" },    // same setting as Agent 2
 });
 
 // The LLM must return exactly the BriefSchema shape
-const extractor = model.withStructuredOutput(BriefSchema);
+const extractor = model.withStructuredOutput(BriefSchema, { method: "functionCalling" })
 
 const MAX_BRIEF_CHARS = 8000;
 

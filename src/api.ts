@@ -61,9 +61,10 @@ export function getRun(threadId: string) {
 }
 
 // POST /runs/:id/decision → Approve / Reject
-export function sendDecision(threadId: string, decision: "approved" | "rejected") {
+export function sendDecision(threadId: string, decision: "approved" | "rejected" | "revise", feedback?: string) 
+{
   return request<RunState>(`/runs/${threadId}/decision`, {
     method: "POST",
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify({ decision, feedback }),
   });
 }

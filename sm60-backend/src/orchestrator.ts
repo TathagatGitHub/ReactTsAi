@@ -30,9 +30,16 @@ const approval1Node = async (state: typeof GraphState.State) => {
 
 // Approval 2: runs AFTER the human reviews Agent 2's RAG result
 const approval2Node = async (state: typeof GraphState.State) => {
+  /*
   return {
     currentStep: state.humanDecision === "approved" ? "agent3" : "stopped",
   };
+*/
+  const nextStep: Record<string, string> = {
+    approved: "agent3",
+    revise: "agent2",        // W.3: send back for rework
+  };
+  return { currentStep: nextStep[state.humanDecision] ?? "stopped" };
 };
 
 // Build the graph: START → agent1 → END
@@ -57,7 +64,12 @@ const graph = new StateGraph(GraphState)
   .addEdge("agent2", "groundednessCheck")
   .addEdge("groundednessCheck", "relevanceCheck")         // R.7
   .addEdge("relevanceCheck", "approval2")                 // R.7
-  .addEdge("approval2", END);
+    // W.3: revise → back to agent2 (then both checks and the approval2 pause again)
+  .addConditionalEdges(
+    "approval2",
+    (state) => (state.currentStep === "agent2" ? "agent2" : END),
+    ["agent2", END]
+  );
 
 const checkpointer = new MemorySaver();
 

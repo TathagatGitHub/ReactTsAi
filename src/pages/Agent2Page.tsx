@@ -8,6 +8,7 @@ function Agent2Page() {
   const [isPaused, setIsPaused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState("");
+    const [feedback, setFeedback] = useState("");   // W.6: planner's note for a redo
 
   // Ask the backend for the run's state
   useEffect(() => {
@@ -24,6 +25,24 @@ function Agent2Page() {
     load();
   }, [threadId]);
 
+    // W.6: send Agent 2's answer back with a note, then show the new version
+  const handleRework = async () => {
+    if (!threadId || !feedback.trim()) return;
+    setIsLoading(true);
+    setMessage("");
+    try {
+      const run = await sendDecision(threadId, "revise", feedback.trim());
+      setData(run.values);                               // new answer, coverage and both scores
+      setIsPaused(run.next.includes("approval2"));       // paused again → buttons stay
+      setFeedback("");
+      setMessage("Agent 2 has updated its answer. Please review it again.");
+    } catch (error) {
+      console.error(error);
+      setMessage("Could not redo the answer: " + String(error));
+    } finally {
+      setIsLoading(false);
+    }
+  };
   // Approval 2 → backend resumes → approval2Node → END
   const handleDecision = async (decision: "approved" | "rejected") => {
     if (!threadId) return;
@@ -139,6 +158,24 @@ function Agent2Page() {
         <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
           <button onClick={() => handleDecision("approved")} disabled={isLoading}>✅ Approve context</button>
           <button onClick={() => handleDecision("rejected")} disabled={isLoading}>❌ Reject context</button>
+        </div>
+      )}
+      {/* W.6: send Agent 2's answer back with a note */}
+      {isPaused && (
+        <div style={{ marginTop: "16px" }}>
+          <label htmlFor="feedback"><strong>Or send it back to Agent 2:</strong></label>
+          <textarea
+            id="feedback"
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            disabled={isLoading}
+            rows={3}
+            placeholder="What should Agent 2 fix?"
+            style={{ width: "100%", padding: "8px", margin: "6px 0", boxSizing: "border-box" }}
+          />
+          <button onClick={handleRework} disabled={isLoading || !feedback.trim()}>
+            🔁 Send back for rework
+          </button>
         </div>
       )}
 

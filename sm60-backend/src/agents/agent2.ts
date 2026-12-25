@@ -158,12 +158,33 @@ export const agent2Node = async (state: typeof GraphState.State) => {
       tools: [diaryTool],
       prompt: AGENT2_SYSTEM_PROMPT,
     });
-
+/*
     // 3. Run it with the user message built from the brief
     const result = await agent.invoke({
       messages: [{ role: "user", content: buildDiaryRequest(brief) }],
-    });
+    });*/
 
+          // 3. Build the user message: brief only, or brief + previous answer + feedback on a redo (W.2)
+    const isRework = state.humanDecision === "revise" && !!state.feedback?.trim();
+    const request = isRework
+      ? [
+          buildDiaryRequest(brief),
+          "",
+          "YOUR PREVIOUS ANSWER:",
+          state.agent2Result,
+          "",
+          "PLANNER FEEDBACK:",
+          state.feedback,
+          "",
+          "Search the diary again, then rewrite your answer. Fix what the feedback asks for and keep the rest. " +
+            "If the feedback conflicts with the diary, keep the diary's facts and say so.",
+        ].join("\n")
+      : buildDiaryRequest(brief);
+    if (isRework) console.log(`Agent 2 rework, feedback: ${state.feedback}`);
+
+    const result = await agent.invoke({
+      messages: [{ role: "user", content: request }],
+    });
     // 4. Agent 2's answer = the last message
     const last = result.messages[result.messages.length - 1];
     const answer = typeof last.content === "string" ? last.content : JSON.stringify(last.content);

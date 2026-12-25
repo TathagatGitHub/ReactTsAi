@@ -93,26 +93,46 @@ app.get("/runs/:id", async (req, res) => {
 app.post("/runs/:id/decision", async (req, res) => {
   try {
     const config = { configurable: { thread_id: req.params.id } };
-    const { decision } = req.body as { decision?: string };
-
+    //const { decision } = req.body as { decision?: string };
+    const { decision, feedback } = req.body as { decision?: string; feedback?: unknown };
+    /*
     if (decision !== "approved" && decision !== "rejected") {
       res.status(400).json({ error: 'decision must be "approved" or "rejected"' });
       return;
+    }*/
+    if (decision !== "approved" && decision !== "rejected" && decision !== "revise") {
+      res.status(400).json({ error: 'decision must be "approved", "rejected" or "revise"' });
+      return;
     }
 
+    // W.4: a redo needs a note telling Agent 2 what to fix
+    const note = typeof feedback === "string" ? feedback.trim() : "";
+    if (decision === "revise" && !note) {
+      res.status(400).json({ error: "feedback is required when sending back for rework" });
+      return;
+    }
         // Guard: the run must exist and be paused at an approval step
     const before = await orchestrator.getState(config);
     if (!before.values || Object.keys(before.values).length === 0) {
       res.status(404).json({ error: "Run not found (the server may have restarted)" });
       return;
     }
+
     const atApproval = before.next.includes("approval1") || before.next.includes("approval2");
     if (!atApproval) {
       res.status(409).json({ error: "This run is not waiting for a decision", next: before.next });
       return;
     }
+     // W.4: only Agent 2's answer can be sent back
+    if (decision === "revise" && !before.next.includes("approval2")) {
+      res.status(409).json({ error: "Rework is only available at approval 2", next: before.next });
+      return;
+    }
     
-    await orchestrator.updateState(config, { humanDecision: decision });
+    await orchestrator.updateState(config, { 
+      humanDecision: decision ,
+      feedback: decision === "revise" ? note : "",
+    });
     await orchestrator.invoke(null, config);
 
     const snapshot = await orchestrator.getState(config);

@@ -39,4 +39,6 @@ export const GraphState = Annotation.Root({
   relevanceScore: Annotation<number | null>,      // R.7: 0–1; null = not checked
   irrelevantStatements: Annotation<string[]>,     // R.7: statements that don't help plan this campaign
   relevanceFlag: Annotation<boolean>,             // R.7: true = below threshold → ⚠️
+  
+  feedback: Annotation<string>,                   // W.1: planner's note when sending Agent 2's answer back
 });

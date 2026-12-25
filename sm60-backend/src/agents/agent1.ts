@@ -16,6 +16,7 @@ export const agent1Node = async (state: typeof GraphState.State) => {
       `${brief.client} | ${brief.campaignName} | ${brief.objective} | ` +
       `Budget ${brief.budget ?? "not stated"} | ${brief.channels.join(", ")}`,
     currentStep: "agent1",
+     briefFileBase64: "",   // PDF already parsed, so don't carry it to later nodes
   };
 };
 /*

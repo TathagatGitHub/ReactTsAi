@@ -7,7 +7,8 @@ const model = new ChatOpenAI({
   apiKey: process.env.GROQ_API_KEY,
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
-  maxTokens: 800,
+   maxTokens: 2000,                 // was 800: reasoning tokens count too
+  reasoning: { effort: "low" },    // same setting as Agent 2
 });
 
 // The LLM must return exactly the BriefSchema shape
