@@ -41,4 +41,9 @@ export const GraphState = Annotation.Root({
   relevanceFlag: Annotation<boolean>,             // R.7: true = below threshold → ⚠️
   
   feedback: Annotation<string>,                   // W.1: planner's note when sending Agent 2's answer back
+  // every feedback note, oldest first
+  feedbackHistory: Annotation<string[]>({
+    reducer: (existing, incoming) => existing.concat(incoming),
+    default: () => [],
+  }),
 });

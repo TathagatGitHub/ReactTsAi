@@ -22,6 +22,7 @@ export type RunValues = {
   relevanceScore?: number | null;      // R.7: 0–1; null = not checked
   irrelevantStatements?: string[];     // R.7: statements that don't help plan this campaign
   relevanceFlag?: boolean;             // R.7: true = below threshold → show ⚠️
+  feedbackHistory?: string[];   // every rework note, oldest first
 };
 
 export type RunState = {

@@ -56,6 +56,9 @@ const approval2Node = async (state: typeof GraphState.State) => {
   return {
     humanDecision: answer.decision,
     feedback: answer.decision === "revise" ? answer.feedback ?? "" : "",
+    // send only the NEW note; the reducer adds it to the list
+    feedbackHistory:
+      answer.decision === "revise" && answer.feedback ? [answer.feedback] : [],
     currentStep: nextStep,
   };
 };

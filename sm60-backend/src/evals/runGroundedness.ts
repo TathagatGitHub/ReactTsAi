@@ -14,7 +14,7 @@ async function main() {
   const results = await evaluate(agent2Target, {
     data: "sm60-groundedness",                   // dataset from G.1
     evaluators: [groundednessEvaluator, relevanceAfterPause],   // G.3 + R.4
-    numRepetitions: 1,                                          // 1 while testing, back to 3 later       // G.3
+    numRepetitions: 3,                                          // 1 while testing, back to 3 later       // G.3
     experimentPrefix: "agent2-groundedness",     // experiment name in LangSmith = prefix + random suffix
     description: "Is Agent 2's diary summary grounded in the retrieved diary?",
     maxConcurrency: 3,   

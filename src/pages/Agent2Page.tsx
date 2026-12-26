@@ -160,6 +160,17 @@ function Agent2Page() {
           <button onClick={() => handleDecision("rejected")} disabled={isLoading}>❌ Reject context</button>
         </div>
       )}
+      {data.feedbackHistory && data.feedbackHistory.length > 0 && (
+  <div style={{ marginTop: "16px" }}>
+    <strong>Feedback so far</strong>
+    <ol>
+      {data.feedbackHistory.map((note, i) => (
+        <li key={i}>{note}</li>
+      ))}
+    </ol>
+  </div>
+)}
+
       {/* W.6: send Agent 2's answer back with a note */}
       {isPaused && (
         <div style={{ marginTop: "16px" }}>

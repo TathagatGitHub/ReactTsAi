@@ -167,21 +167,28 @@ export const agent2Node = async (state: typeof GraphState.State) => {
 
           // 3. Build the user message: brief only, or brief + previous answer + feedback on a redo (W.2)
     const isRework = state.humanDecision === "revise" && !!state.feedback?.trim();
-    const request = isRework
+    // all notes, numbered, oldest first
+    const allNotes = (state.feedbackHistory ?? [])
+      .map((note, i) => `${i + 1}. ${note}`)
+      .join("\n");
+ 
+      const request = isRework
       ? [
           buildDiaryRequest(brief),
           "",
           "YOUR PREVIOUS ANSWER:",
           state.agent2Result,
           "",
-          "PLANNER FEEDBACK:",
-          state.feedback,
+          "PLANNER FEEDBACK (all notes, oldest first):",
+          allNotes,
           "",
-          "Search the diary again, then rewrite your answer. Fix what the feedback asks for and keep the rest. " +
-            "If the feedback conflicts with the diary, keep the diary's facts and say so.",
+          "Search the diary again, then rewrite your answer. " +
+            "The new answer must follow ALL the notes above, including the older ones. " +
+            "If two notes conflict, follow the latest one. Keep everything else from your previous answer. " +
+            "If a note conflicts with the diary, keep the diary's facts and say so.",
         ].join("\n")
       : buildDiaryRequest(brief);
-    if (isRework) console.log(`Agent 2 rework, feedback: ${state.feedback}`);
+    if (isRework) console.log(`Agent 2 rework, all notes:\n${allNotes}`);
 
     const result = await agent.invoke({
       messages: [{ role: "user", content: request }],
