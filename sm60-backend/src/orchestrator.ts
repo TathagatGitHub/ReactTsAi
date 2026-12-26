@@ -1,4 +1,4 @@
-import { StateGraph, START, END, MemorySaver } from "@langchain/langgraph";
+import { StateGraph, START, END, MemorySaver, interrupt } from "@langchain/langgraph";
 import { GraphState } from "./graphState";
 import { agent1Node } from "./agents/agent1";
 import { agent2Node } from "./agents/agent2";
@@ -13,6 +13,11 @@ const agent1Node = async (state: typeof GraphState.State) => {
   };
 };
 */
+
+type Approval2Answer = {
+  decision: "approved" | "rejected" | "revise";
+  feedback?: string;
+};
 // Node 2: Human approval for Agent 1 (pauses the graph)
 const approval1Node = async (state: typeof GraphState.State) => {
   /*
@@ -35,11 +40,24 @@ const approval2Node = async (state: typeof GraphState.State) => {
     currentStep: state.humanDecision === "approved" ? "agent3" : "stopped",
   };
 */
-  const nextStep: Record<string, string> = {
+ // Pauses here. On resume, the human's answer comes back into `answer`.
+  const answer = interrupt({
+    question: "Approve Agent 2's result?",
+    groundednessScore: state.groundednessScore,
+    relevanceScore: state.relevanceScore,
+  }) as Approval2Answer;
+
+  const nextStep = {
     approved: "agent3",
-    revise: "agent2",        // W.3: send back for rework
+    rejected: "stopped",
+    revise: "agent2",
+  }[answer.decision];
+
+  return {
+    humanDecision: answer.decision,
+    feedback: answer.decision === "revise" ? answer.feedback ?? "" : "",
+    currentStep: nextStep,
   };
-  return { currentStep: nextStep[state.humanDecision] ?? "stopped" };
 };
 
 // Build the graph: START → agent1 → END
@@ -77,5 +95,6 @@ export const orchestrator = graph.compile({
   checkpointer,
   //interruptBefore: ["approval1", "approval2"],
   // agent1: wait for the PDF upload; approval1/2: wait for the human decision
-  interruptBefore: ["agent1", "approval1", "approval2"],
+  //interruptBefore: ["agent1", "approval1", "approval2"],
+  interruptBefore: ["agent1", "approval1"],
 });

@@ -2,6 +2,7 @@ import "dotenv/config"; // MUST be first: loads sm60-backend/.env into process.e
 import express from "express";
 import cors from "cors";
 import { orchestrator } from "./orchestrator";
+import { Command } from "@langchain/langgraph";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3001);
@@ -128,13 +129,30 @@ app.post("/runs/:id/decision", async (req, res) => {
       res.status(409).json({ error: "Rework is only available at approval 2", next: before.next });
       return;
     }
-    
+    /*
     await orchestrator.updateState(config, { 
       humanDecision: decision ,
       feedback: decision === "revise" ? note : "",
     });
     await orchestrator.invoke(null, config);
+    */
+   
+        if (before.next.includes("approval2")) {
+      // Dynamic pause: one call sends the answer and resumes the run
+      await orchestrator.invoke(
+        new Command({ resume: { decision, feedback: note } }),
+        config
+      );
+    } else {
+      // Static pause (approval1): save the decision, then resume
+      await orchestrator.updateState(config, {
+        humanDecision: decision,
+        feedback: "",
+      });
+      await orchestrator.invoke(null, config);
+    }
 
+    // Read the new state AFTER the run has moved on, then respond
     const snapshot = await orchestrator.getState(config);
     const { briefFileBase64, ...values } = snapshot.values;
     res.json({ next: snapshot.next, values });

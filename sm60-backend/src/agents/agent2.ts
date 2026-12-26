@@ -20,7 +20,8 @@ const agent2Model = new ChatOpenAI({
   configuration: { baseURL: "https://api.groq.com/openai/v1" },
   temperature: 0,
   maxTokens: 3000,
-  reasoning: { effort: "low" }, 
+  //reasoning: { effort: "low" }, 
+  modelKwargs: { reasoning_effort: "low" },   // sent to Groq as is
 });
 /*
 // System prompt (fixed instructions for the ReAct agent)
